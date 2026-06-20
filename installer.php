@@ -1,6 +1,10 @@
 <?php
+$dbDir = 'data';
+if (!is_dir($dbDir)) {
+    mkdir($dbDir, 0755, true);
+}
 try {
-    $db = new PDO('sqlite:chat.db');
+    $db = new PDO('sqlite:data/database.db');
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->exec("CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
