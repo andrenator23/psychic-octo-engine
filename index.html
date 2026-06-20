@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-md w-full max-w-md p-6">
+        <h1 class="text-2xl font-semibold text-gray-800 mb-4">Chat</h1>
+        
+        <!-- Username Input -->
+        <div class="mb-4">
+            <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+            <input type="text" id="username" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Enter your username" required>
+        </div>
+        
+        <!-- Message Input and Send Button -->
+        <div class="flex gap-2 mb-4">
+            <input type="text" id="message" class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="Type a message" required>
+            <button id="sendBtn" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Send</button>
+        </div>
+        
+        <!-- Message Display Area -->
+        <div id="messages" class="space-y-2 max-h-96 overflow-y-auto border border-gray-200 rounded-md p-3 bg-gray-50">
+            <!-- Messages will be inserted here -->
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const usernameInput = document.getElementById('username');
+            const messageInput = document.getElementById('message');
+            const sendBtn = document.getElementById('sendBtn');
+            const messagesDiv = document.getElementById('messages');
+            let currentUsername = '';
+
+            // Fetch and display messages
+            function loadMessages() {
+                fetch('chat.php')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Failed to fetch messages');
+                        }
+                        return response.json();
+                    })
+                    .then(messages => {
+                        messagesDiv.innerHTML = '';
+                        messages.forEach(msg => {
+                            const msgDiv = document.createElement('div');
+                            msgDiv.classList.add('p-2', 'bg-white', 'rounded', 'shadow-sm');
+                            msgDiv.innerHTML = `<span class="font-semibold text-indigo-600">${msg.username}:</span> ${msg.message}`;
+                            messagesDiv.appendChild(msgDiv);
+                        });
+                        // Auto-scroll to bottom
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    })
+                    .catch(error => {
+                        console.error('Error loading messages:', error);
+                    });
+            }
+
+            // Send a message
+            function sendMessage() {
+                const username = usernameInput.value.trim();
+                const message = messageInput.value.trim();
+                if (!username || !message) {
+                    alert('Please enter both username and message.');
+                    return;
+                }
+                currentUsername = username;
+
+                const formData = new FormData();
+                formData.append('username', username);
+                formData.append('message', message);
+
+                fetch('chat.php', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to send message');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        messageInput.value = '';
+                        loadMessages(); // immediately refresh
+                    } else {
+                        alert('Error: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error sending message:', error);
+                    alert('Failed to send message. Please try again.');
+                });
+            }
+
+            // Event listeners
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            // Load initial messages and start polling
+            loadMessages();
+            setInterval(loadMessages, 2000);
+        })();
+    </script>
+</body>
+</html>
